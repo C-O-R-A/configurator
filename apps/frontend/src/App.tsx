@@ -5,6 +5,7 @@ import { JointLibraryPanel } from './components/panels/JointLibraryPanel'
 import { PropertiesPanel } from './components/panels/PropertiesPanel'
 import { Viewport3D } from './components/viewer/Viewport3D'
 import { useRobotStore } from './store/robotStore'
+import { checkDesignFileOnStartup, openDesign, saveDesign } from './lib/designActions'
 
 export default function App() {
   const [backendError, setBackendError] = useState<string | null>(null)
@@ -14,7 +15,13 @@ export default function App() {
   const handleKey = useCallback((e: KeyboardEvent) => {
     const mod = e.ctrlKey || e.metaKey
     if (!mod) return
-    if (e.key === 'z' || e.key === 'Z') {
+    if (e.key === 's' || e.key === 'S') {
+      e.preventDefault()
+      saveDesign({ saveAs: e.shiftKey })
+    } else if (e.key === 'o' || e.key === 'O') {
+      e.preventDefault()
+      openDesign()
+    } else if (e.key === 'z' || e.key === 'Z') {
       if (e.shiftKey) {
         redo()
       } else {
@@ -39,6 +46,7 @@ export default function App() {
       })
       .then(data => {
         useRobotStore.setState({ library: data, libraryLoading: false })
+        checkDesignFileOnStartup()
       })
       .catch(err => {
         console.error('Failed to load joint library:', err)

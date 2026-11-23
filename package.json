@@ -18,6 +18,7 @@
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace=apps/frontend\" \"npm run dev --workspace=apps/backend\"",
     "dev:frontend": "npm run dev --workspace=apps/frontend",
+    "dev:desktop": "concurrently -k -n vite,app -c cyan,magenta \"npm run dev --workspace=apps/frontend\" \"electron electron.js --dev\"",
 
     "build": "npm run build --workspace=apps/frontend",
 
@@ -41,6 +42,7 @@
 
     "files": [
       "electron.js",
+      "preload.js",
       "assets/**/*",
       "apps/frontend/dist/**/*"
     ],

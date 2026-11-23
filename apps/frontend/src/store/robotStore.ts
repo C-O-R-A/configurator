@@ -1,7 +1,59 @@
 import { create } from 'zustand'
-import { devtools } from 'zustand/middleware'
+import { devtools, persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 import { v4 as uuid } from 'uuid'
 import type { SceneJoint, JointManifest } from '../types/manifest'
+
+// ─── Autosave storage ───────────────────────────────────────────────────────
+// The store changes on every frame while a joint is dragged, so writes to
+// localStorage are batched: at most one write per AUTOSAVE_DELAY_MS, plus a
+// final write when the window is closed or hidden.
+const AUTOSAVE_DELAY_MS = 500
+const pendingWrites = new Map<string, string>()
+let flushTimer: ReturnType<typeof setTimeout> | null = null
+
+export function flushAutosave() {
+  if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
+  for (const [key, value] of pendingWrites) {
+    try {
+      localStorage.setItem(key, value)
+    } catch (err) {
+      console.error('Autosave failed:', err)
+    }
+  }
+  pendingWrites.clear()
+}
+
+const autosaveStorage: StateStorage = {
+  getItem: (key) => {
+    try { return localStorage.getItem(key) } catch { return null }
+  },
+  setItem: (key, value) => {
+    pendingWrites.set(key, value)
+    if (!flushTimer) flushTimer = setTimeout(flushAutosave, AUTOSAVE_DELAY_MS)
+  },
+  removeItem: (key) => {
+    pendingWrites.delete(key)
+    try { localStorage.removeItem(key) } catch { /* ignore */ }
+  },
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushAutosave)
+  window.addEventListener('beforeunload', flushAutosave)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushAutosave()
+  })
+}
+
+/** Next "J<n>" number, so new joints never reuse a name already in the scene. */
+function highestJointNumber(joints: SceneJoint[]) {
+  let max = 0
+  for (const j of joints) {
+    const m = /^J(\d+)$/.exec(j.jointName)
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  return max
+}
 
 function snapshot(state: { joints: SceneJoint[]; selectedId: string | null }) {
   return {
@@ -42,6 +94,17 @@ interface RobotStore {
   ) => void
   clearScene: () => void
 
+  /** Replaces the whole scene with a loaded design (clears undo history). */
+  loadDesign: (robotName: string, joints: SceneJoint[]) => void
+
+  /** Name of the .cora file the design was last opened from / saved to. */
+  currentFileName: string | null
+  /** Full path of that file (desktop app only); remembered across restarts. */
+  currentFilePath: string | null
+  /** designSignature() of what is in that file; differs from now ⇒ unsaved changes. */
+  savedSignature:  string | null
+  markSaved: (fileName: string | null, signature: string | null, filePath?: string | null) => void
+
   robotName:    string
   setRobotName: (name: string) => void
   gridVisible:  boolean
@@ -52,15 +115,19 @@ let linkCounter = 0
 
 export const useRobotStore = create<RobotStore>()(
   devtools(
-    (set, get) => ({
-      library:        [],
-      libraryLoading: false,
-      joints:         [],
-      selectedId:     null,
-      past:           [],
-      future:         [],
-      robotName:      'my_robot',
-      gridVisible:    true,
+    persist(
+    (set) => ({
+      library:         [],
+      libraryLoading:  false,
+      joints:          [],
+      selectedId:      null,
+      past:            [],
+      future:          [],
+      robotName:       'my_robot',
+      gridVisible:     true,
+      currentFileName: null,
+      currentFilePath: null,
+      savedSignature:  null,
 
       undo: () => set(state => {
         if (state.past.length === 0) return state
@@ -206,9 +273,35 @@ export const useRobotStore = create<RobotStore>()(
         set({ joints: [], selectedId: null })
       },
 
+      loadDesign: (robotName, joints) => {
+        linkCounter = highestJointNumber(joints)
+        set({ robotName, joints, selectedId: null, past: [], future: [] })
+      },
+
+      markSaved: (currentFileName, savedSignature, currentFilePath = null) =>
+        set({ currentFileName, savedSignature, currentFilePath }),
+
       setRobotName: (robotName) => set({ robotName }),
       toggleGrid:   () => set(state => ({ gridVisible: !state.gridVisible })),
     }),
+    {
+      // Autosave: the current design survives closing the app.
+      name:    'cora-autosave',
+      version: 1,
+      storage: createJSONStorage(() => autosaveStorage),
+      partialize: (state) => ({
+        robotName:       state.robotName,
+        joints:          state.joints,
+        gridVisible:     state.gridVisible,
+        currentFileName: state.currentFileName,
+        currentFilePath: state.currentFilePath,
+        savedSignature:  state.savedSignature,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state) linkCounter = highestJointNumber(state.joints)
+      },
+    }
+    ),
     { name: 'cobot-store' }
   )
 )
