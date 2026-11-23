@@ -16,9 +16,10 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev --workspace=apps/frontend\" \"npm run dev --workspace=apps/backend\"",
+    "dev": "concurrently -k -n vite,api -c cyan,yellow \"npm run dev --workspace=apps/frontend\" \"npm run dev:backend\"",
+    "dev:backend": "node scripts/dev-backend.js",
     "dev:frontend": "npm run dev --workspace=apps/frontend",
-    "dev:desktop": "concurrently -k -n vite,app -c cyan,magenta \"npm run dev --workspace=apps/frontend\" \"electron electron.js --dev\"",
+    "dev:desktop": "concurrently -k -n vite,app -c cyan,magenta \"npm run dev --workspace=apps/frontend\" \"electron electron.js --dev --ozone-platform=x11\"",
 
     "build": "npm run build --workspace=apps/frontend",
 
