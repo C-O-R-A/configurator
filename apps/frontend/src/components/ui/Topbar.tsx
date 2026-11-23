@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useRobotStore } from '../../store/robotStore'
 import { COLORS } from '../../theme'
+import { designSignature, isDesktopApp } from '../../lib/designFile'
+import { openDesign, saveDesign } from '../../lib/designActions'
 
 export function Topbar() {
   const { robotName, setRobotName, joints, clearScene, toggleGrid, gridVisible } = useRobotStore()
@@ -38,24 +40,12 @@ export function Topbar() {
     }
   }
 
-  const handleSave = async () => {
-    try {
-      const res = await fetch('/api/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          robot_name: robotName,
-          joints,
-          links: [],
-        }),
-      })
-      if (!res.ok) throw new Error('Save failed')
-      alert('Configuration saved successfully!')
-    } catch (err) {
-      console.error(err)
-      alert('Save failed — is the backend running?')
-    } 
-  }
+  const currentFileName = useRobotStore(s => s.currentFileName)
+  const unsaved = useRobotStore(s =>
+    s.savedSignature === null
+      ? s.joints.length > 0
+      : designSignature(s.robotName, s.joints) !== s.savedSignature
+  )
 
   return (
     <div style={styles.bar}>
@@ -84,7 +74,34 @@ export function Topbar() {
         )}
       </div>
 
+      <span
+        style={styles.fileName}
+        title={
+          !unsaved ? 'All changes saved to the file'
+          : currentFileName && isDesktopApp()
+            ? 'Changes not in the file yet. Saved to it when you press Ctrl+S or close CORA.'
+            : 'Unsaved changes (Ctrl+S to save to a file)'
+        }
+      >
+        {currentFileName ?? 'not saved to a file'}
+        {unsaved && <span style={styles.unsavedDot}> ●</span>}
+      </span>
+
       <div style={styles.spacer} />
+
+      <button onClick={() => openDesign()} style={styles.iconBtn} title="Open design (Ctrl+O)">
+        Open
+      </button>
+
+      <button
+        onClick={e => saveDesign({ saveAs: e.shiftKey })}
+        style={styles.iconBtn}
+        title="Save design (Ctrl+S) · Shift-click or Ctrl+Shift+S to save as a new file"
+      >
+        Save
+      </button>
+
+      <div style={styles.divider} />
 
       <div style={styles.stat}>
         <span style={styles.statValue}>{joints.length}</span>
@@ -162,6 +179,13 @@ const styles: Record<string, React.CSSProperties> = {
     fontFamily: 'IBM Plex Mono, monospace',
     outline: 'none',
   },
+  fileName: {
+    fontSize: 11,
+    color: COLORS.textDim,
+    fontFamily: 'IBM Plex Mono, monospace',
+    whiteSpace: 'nowrap',
+  },
+  unsavedDot: { color: COLORS.accent },
   spacer: { flex: 1 },
   stat: { display: 'flex', alignItems: 'baseline', gap: 4 },
   statValue: { fontSize: 14, color: COLORS.textPrimary, fontFamily: 'IBM Plex Mono, monospace', fontWeight: 500 },
