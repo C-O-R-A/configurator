@@ -43,7 +43,7 @@ class Connector(BaseModel):
 
 
 class MotorInterface(BaseModel):
-    motor_type:               Literal["shaft", "flat", "hollow"] = "shaft"
+    motor_type:         Literal["shaft", "flat", "hollow"] = "shaft"
     bore_diameter:      Optional[float] = None
     shaft_diameter:     Optional[float] = None
     flange_bolt_circle: Optional[float] = None
@@ -65,8 +65,8 @@ class CadSpec(BaseModel):
 
 
 class JointManifest(BaseModel):
-    jid:              str
-    joint_type:            Literal["revolute", "prismatic", "continuous", "universal", "spherical", "fixed"]
+    jid:             str
+    joint_type:      Literal["revolute", "prismatic", "continuous", "universal", "spherical", "fixed"]
     displayName:     str
     description:     Optional[str]  = None
     version:         str            = "1.0.0"
@@ -96,10 +96,10 @@ class SceneJoint(BaseModel):
 
 
 class MotorConfig(BaseModel):
-    mid:                 str
+    mid:                str
     name:               str
     manufacturer:       Optional[str]  = None
-    motor_type:               Literal["shaft", "flat", "hollow"]
+    motor_type:         Literal["shaft", "flat", "hollow"]
     body_diameter:      float
     body_length:        float
     shaft_diameter:     Optional[float] = None
