@@ -1,0 +1,11 @@
+moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+
+moveit_simple_controller_manager:
+  controller_names:
+    - {planning_group}_controller
+
+  {planning_group}_controller:
+    type: FollowJointTrajectory
+    joints:
+      - {joint_name}
+    action_ns: follow_joint_trajectory

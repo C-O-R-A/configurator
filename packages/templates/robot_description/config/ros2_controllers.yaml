@@ -1,0 +1,22 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 20  # Hz
+    use_sim_time: true
+
+    {planning_group}_controller:
+      type: joint_trajectory_controller/JointTrajectoryController
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+{planning_group}_controller:
+  ros__parameters:
+    joints:
+      - {joint_name}
+    command_interfaces:
+      - position
+      - velocity
+    state_interfaces:
+      - position
+      - velocity
+    allow_nonzero_velocity_at_trajectory_end: true
