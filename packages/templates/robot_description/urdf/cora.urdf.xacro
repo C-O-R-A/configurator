@@ -14,12 +14,13 @@
     <!-- Declare arguments -->
     <!-- ================= -->
     <xacro:arg name="hardware_type" default="Fake"/>
+    <xacro:arg name="gripper_package" default="None"/>
     <xacro:arg name="initial_positions_file" default="initial_positions.yaml"/>
 
     <!-- ================= -->
     <!-- Base robot        -->
     <!-- ================= -->
-    <xacro:include filename="cora_description.urdf.xacro"/>
+    <xacro:include filename="$(find cora_description)/urdf/cora.urdf.xacro"/>
 
     <!-- ================= -->
     <!-- ros2_control      -->

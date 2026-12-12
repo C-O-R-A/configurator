@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<robot name="cora" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find cora_description)/urdf/cora.urdf"/>
+
+  <ros2_control name="CoraSystem" type="system">
+    <hardware>
+      <plugin>odrive_ros2_control_plugin/odriveHardwareInterface</plugin>
+      <param name="can">can0</param>
+    </hardware>
+
+    <!-- For Every Joint -->
+    <joint name="{joint_name}">
+      <command_interface name="position"/>
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+      <param name="node_id">{int}</param>
+      <param name="transmission">{float}</param>
+      <param name="is_fake">false</param>
+      <param name="pos_gain">{float}</param>
+      <param name="vel_gain">{float}</param>
+      <param name="vel_integrator_gain">{float}</param>
+    </joint>
+
+  </ros2_control>
+</robot>
